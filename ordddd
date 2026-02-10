@@ -1,0 +1,1101 @@
+import React, { useMemo, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  ChevronDown,
+  ChevronRight,
+  Search,
+  Users,
+  Building2,
+  Crown,
+  Filter,
+  X,
+  Copy,
+  Download,
+} from "lucide-react";
+
+// -----------------------------------------------------------------------------
+// Data model
+// -----------------------------------------------------------------------------
+
+type OrgNode = {
+  id: string;
+  name: string;
+  title?: string;
+  meta?: string;
+  tags?: string[];
+  vacant?: boolean;
+  children?: OrgNode[];
+};
+
+const ORG: OrgNode = {
+  id: "board",
+  name: "Board of Directors",
+  children: [
+    {
+      id: "ceo",
+      name: "Haroon Yasin",
+      title: "Chief Executive Officer (CEO)",
+      tags: ["Executive"],
+      children: [
+        {
+          id: "coo",
+          name: "Ali Sipra",
+          title: "Chief Operating Officer (COO)",
+          tags: ["Executive"],
+          children: [
+            {
+              id: "growth",
+              name: "Growth",
+              tags: ["Function"],
+              children: [
+                {
+                  id: "waqas",
+                  name: "Waqas Tanveer",
+                  title: "Head of Growth",
+                  children: [
+                    {
+                      id: "growth-sm",
+                      name: "Senior Manager",
+                      title: "Growth",
+                      vacant: true,
+                    },
+                    { id: "shayan", name: "Shayan", title: "Growth Manager" },
+                    { id: "junaid", name: "Junaid", title: "Growth Manager" },
+                  ],
+                },
+              ],
+            },
+            {
+              id: "programs",
+              name: "Programs",
+              tags: ["Function"],
+              children: [
+                {
+                  id: "head-programs",
+                  name: "Head of Programs",
+                  vacant: true,
+                  children: [
+                    {
+                      id: "rwp",
+                      name: "RWP Program",
+                      children: [
+                        {
+                          id: "summaya",
+                          name: "Summaya Shakoor",
+                          title: "RWP Lead",
+                          meta: "Manages 4 Training Managers",
+                        },
+                      ],
+                    },
+                    {
+                      id: "bwp",
+                      name: "BWP Program",
+                      children: [
+                        {
+                          id: "abdullah",
+                          name: "Abdullah Durani",
+                          title: "BWP Lead",
+                          meta: "Manages 8 Training Managers",
+                        },
+                      ],
+                    },
+                    {
+                      id: "ict-program",
+                      name: "ICT Program",
+                      children: [
+                        {
+                          id: "ict-pm",
+                          name: "ICT Program Manager",
+                          vacant: true,
+                          meta: "Manages 6 Regional Managers",
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: "cdio",
+          name: "Sabeena Abbasi",
+          title: "Chief Data & Impact Officer",
+          tags: ["Executive"],
+          children: [
+            {
+              id: "impact-policy",
+              name: "Impact & Policy",
+              tags: ["Function"],
+              children: [
+                { id: "muzzamil", name: "Muzzamil Patel", title: "Senior Manager" },
+                { id: "ahwaz", name: "Ahwaz Akhtar", title: "Impact Consultant" },
+              ],
+            },
+            {
+              id: "fundraising",
+              name: "Fundraising",
+              tags: ["Function"],
+              children: [
+                {
+                  id: "usman-fund",
+                  name: "Usman Javed",
+                  title: "Head of Fundraising",
+                  children: [{ id: "nawal", name: "Nawal", title: "Fundraising Strategist" }],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: "cto",
+          name: "Mashhood Ali Rastgar",
+          title: "Chief Technology Officer (CTO)",
+          tags: ["Executive"],
+          children: [
+            {
+              id: "product",
+              name: "Product",
+              tags: ["Function"],
+              children: [
+                {
+                  id: "ahmed-javed",
+                  name: "Ahmed Javed",
+                  title: "Director of Product (DoP)",
+                  meta: "Team Punjab",
+                  children: [
+                    {
+                      id: "amina-gpm",
+                      name: "Amina Tayyub",
+                      title: "GPM",
+                      meta: "Digital Coach Team – ICT",
+                      children: [
+                        { id: "jarrar", name: "Jarrar", title: "SPM", meta: "TBD" },
+                        { id: "haya", name: "Haya Abid", title: "PM-I", meta: "Team Balochistan" },
+                        { id: "afifa", name: "Afifa Sultana", title: "APM", meta: "Trainings – ICT" },
+                        { id: "osama", name: "Osama Ahmed", title: "PM-II", meta: "Team ICT" },
+                      ],
+                    },
+                    {
+                      id: "gul",
+                      name: "Gul Perwasha",
+                      title: "GPM",
+                      meta: "Team Punjab",
+                      children: [
+                        {
+                          id: "danish",
+                          name: "Muhammad Danish",
+                          title: "SPM",
+                          meta: "Team Punjab",
+                          children: [
+                            { id: "noor", name: "Noor Faiz Malik", title: "PM-I", meta: "Team RWP" },
+                            { id: "ramisha", name: "Ramisha Riaz", title: "PM-I", meta: "LP + EG – ICT" },
+                          ],
+                        },
+                      ],
+                    },
+                    {
+                      id: "zeeshan-usaid",
+                      name: "Zeeshan Usaid",
+                      title: "GPM",
+                      meta: "Team ICT",
+                      children: [{ id: "mavia", name: "Mavia Qureshi", title: "PM-II", meta: "Team Punjab" }],
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: "dl",
+              name: "Digital Learning (DL)",
+              tags: ["Function"],
+              children: [
+                {
+                  id: "amena",
+                  name: "Amena Ahmed",
+                  title: "DL / SMT",
+                  children: [
+                    {
+                      id: "mahrah",
+                      name: "Mahrah Ashraf",
+                      title: "DC / Training",
+                      meta: "Region: Punjab",
+                      children: [
+                        {
+                          id: "unsa",
+                          name: "Unsa Umar",
+                          title: "LP+EG",
+                          meta: "Region: ICT & Pindi",
+                          children: [
+                            { id: "umama", name: "Umama Gul", title: "LP+EG", meta: "Region: ICT" },
+                            { id: "momna", name: "Momna Tariq", title: "Schema", meta: "Region: ICT" },
+                          ],
+                        },
+                        {
+                          id: "tayyaba",
+                          name: "Tayyaba Hamna",
+                          title: "LP+EG",
+                          meta: "Region: Pindi",
+                          children: [
+                            { id: "shumaila", name: "Shumaila Aslam", title: "LP+EG", meta: "Region: Pindi" },
+                            { id: "sabeen", name: "Sabeen Fatima", title: "LP+EG", meta: "Region: Pindi" },
+                          ],
+                        },
+                        { id: "hareem", name: "Hareem Fatima", title: "LP+EG", meta: "Region: Punjab" },
+                      ],
+                    },
+                    {
+                      id: "saima",
+                      name: "Saima Bibi",
+                      title: "CRO",
+                      meta: "Region: ICT",
+                      children: [
+                        {
+                          id: "rifat",
+                          name: "Rifat Yasmin",
+                          title: "Teacher Training",
+                          meta: "Region: Pindi",
+                          children: [{ id: "rida", name: "Rida Nayyab", title: "Training", meta: "Region: ICT" }],
+                        },
+                        { id: "muqadas", name: "Muqadas Saleem", title: "CRO", meta: "Region: Pindi" },
+                        { id: "quratulain", name: "Quratulain", title: "CRO", meta: "Region: ICT" },
+                        { id: "alishba", name: "Alishba Anam", title: "CRO", meta: "Region: Balochistan" },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: "eng",
+              name: "Engineering & Technology",
+              tags: ["Function"],
+              children: [
+                {
+                  id: "dev",
+                  name: "Development",
+                  children: [
+                    {
+                      id: "kamal",
+                      name: "Muhammad Kamal",
+                      meta: "Lead (II-M)",
+                      children: [
+                        {
+                          id: "hataf",
+                          name: "Hataf Bin Atif",
+                          meta: "II-B",
+                          children: [
+                            {
+                              id: "saim",
+                              name: "Muhammad Saim (Saim)",
+                              meta: "I-A",
+                              children: [{ id: "jahanzeb", name: "Jahanzeb Ahmad", meta: "I-B" }],
+                            },
+                            { id: "omer", name: "Omer Rana (Umar)", meta: "I-A" },
+                            { id: "jalal", name: "Muhammad Jalal Khan (Jalal)", meta: "I-A" },
+                          ],
+                        },
+                        {
+                          id: "mahnoor-shaf",
+                          name: "Mahnoor Shafique",
+                          meta: "II-B",
+                          children: [
+                            {
+                              id: "tariq",
+                              name: "Tariq Asim",
+                              meta: "I-A",
+                              children: [
+                                {
+                                  id: "nimra",
+                                  name: "Sheikh Nimra Rasheed",
+                                  meta: "I-M",
+                                  children: [{ id: "hammad", name: "Muhammad Hammad Sarfraz", meta: "I-B" }],
+                                },
+                              ],
+                            },
+                            { id: "laraib", name: "Laraib Sarfraz", meta: "I-A" },
+                          ],
+                        },
+                        {
+                          id: "direct-kamal",
+                          name: "Direct Reports",
+                          tags: ["Group"],
+                          children: [
+                            { id: "abdul-ahad", name: "Abdul Ahad", meta: "II-B" },
+                            { id: "ajal", name: "Ajal Hasan", meta: "I-A" },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+                {
+                  id: "qa",
+                  name: "QA",
+                  children: [
+                    {
+                      id: "mah-noor",
+                      name: "Mah Noor",
+                      meta: "Lead (I-A)",
+                      children: [
+                        {
+                          id: "fatima-rahman",
+                          name: "Fatima Rahman",
+                          meta: "I-M",
+                          children: [
+                            { id: "zunaira", name: "Zunaira Shahid", meta: "I-B" },
+                            { id: "hassan", name: "Hassan Shahzad", meta: "I-B" },
+                          ],
+                        },
+                        {
+                          id: "umar-raza",
+                          name: "Umar Raza",
+                          meta: "I-M",
+                          children: [
+                            { id: "saleh", name: "Saleh", meta: "I-B" },
+                            { id: "iqra", name: "Iqra Zanib", meta: "I-B" },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+                {
+                  id: "ai",
+                  name: "AI",
+                  children: [
+                    {
+                      id: "raees",
+                      name: "Muhammad Raees / Shujaan Azhar",
+                      meta: "I-B",
+                      children: [
+                        {
+                          id: "salman",
+                          name: "Salman Ahmad Khan",
+                          meta: "I-B",
+                          children: [{ id: "fatima-khan", name: "Fatima Khan", meta: "I-B" }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: "cpo",
+          name: "Zuhaib Sheikh",
+          title: "Chief People Officer (Fractional)",
+          tags: ["Executive"],
+          children: [
+            {
+              id: "hr",
+              name: "Zeshan",
+              title: "Head of HR",
+              children: [
+                { id: "aymen", name: "Aymen" },
+                { id: "javariya", name: "Javariya", children: [{ id: "ayat", name: "Ayat" }] },
+                { id: "jawwad", name: "Jawwad", children: [{ id: "ayesha", name: "Ayesha" }] },
+                {
+                  id: "ahsan",
+                  name: "Ahsan",
+                  children: [
+                    { id: "taloot", name: "Taloot" },
+                    { id: "safdar", name: "Safdar" },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: "cos",
+          name: "Fahad Rao",
+          title: "Chief of Staff Officer",
+          tags: ["Executive"],
+          children: [
+            {
+              id: "ramsha",
+              name: "Ramsha",
+              children: [
+                { id: "aroma", name: "Aroma Tahir" },
+                { id: "abdur", name: "Abdurrehman Siddiqi" },
+              ],
+            },
+            { id: "usman-cos", name: "Usman", children: [{ id: "talha", name: "Muhammad Talha" }] },
+          ],
+        },
+        {
+          id: "finance",
+          name: "Accounts & Finance",
+          tags: ["Function"],
+          children: [
+            {
+              id: "head-fin",
+              name: "Head of Accounts & Finance",
+              vacant: true,
+              children: [
+                {
+                  id: "saad",
+                  name: "Saad Zahid",
+                  title: "Financial Controller",
+                  children: [
+                    {
+                      id: "hamza",
+                      name: "Hamza Shahid",
+                      title: "Deputy Manager",
+                      children: [
+                        { id: "samra", name: "Samra Tariq", children: [{ id: "zamin", name: "Zamin" }] },
+                        { id: "jahanzaib", name: "Jahanzaib", children: [{ id: "zain", name: "Zain" }] },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+// -----------------------------------------------------------------------------
+// Helpers
+// -----------------------------------------------------------------------------
+
+function flatten(node: OrgNode, parentPath: string[] = []): Array<{ node: OrgNode; path: string[] }> {
+  const path = [...parentPath, node.name];
+  const rows = [{ node, path }];
+  (node.children ?? []).forEach((c) => rows.push(...flatten(c, path)));
+  return rows;
+}
+
+function containsMatch(node: OrgNode, q: string): boolean {
+  if (!q) return true;
+  const hay = `${node.name} ${node.title ?? ""} ${node.meta ?? ""} ${(node.tags ?? []).join(" ")}`.toLowerCase();
+  if (hay.includes(q)) return true;
+  return (node.children ?? []).some((c) => containsMatch(c, q));
+}
+
+function prune(node: OrgNode, q: string, onlyVacancies: boolean): OrgNode | null {
+  const qOk = containsMatch(node, q);
+  const kids = (node.children ?? [])
+    .map((c) => prune(c, q, onlyVacancies))
+    .filter(Boolean) as OrgNode[];
+
+  const isVac = !!node.vacant;
+  const passVac = !onlyVacancies || isVac || kids.length > 0;
+
+  if (!qOk) return null;
+  if (!passVac) return null;
+  return { ...node, children: kids };
+}
+
+function countNodes(node: OrgNode): number {
+  return 1 + (node.children ?? []).reduce((a, c) => a + countNodes(c), 0);
+}
+
+function countVacancies(node: OrgNode): number {
+  return (node.vacant ? 1 : 0) + (node.children ?? []).reduce((a, c) => a + countVacancies(c), 0);
+}
+
+function toBoardView(node: OrgNode): OrgNode {
+  // Keep governance + CEO + direct reports; keep one level under each exec as "Functions"
+  if (node.id === "board" || node.id === "ceo") {
+    return {
+      ...node,
+      children: (node.children ?? []).map((c) => {
+        if (node.id === "ceo") {
+          return {
+            ...c,
+            children: (c.children ?? []).map((cc) => ({ ...cc, children: [] })),
+          };
+        }
+        return toBoardView(c);
+      }),
+    };
+  }
+  return { ...node, children: [] };
+}
+
+async function copyToClipboard(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// UI components
+// -----------------------------------------------------------------------------
+
+function NodeBadges({ node }: { node: OrgNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {node.vacant ? (
+        <Badge variant="destructive" className="rounded-full">
+          Vacant
+        </Badge>
+      ) : null}
+      {(node.tags ?? []).map((t) => (
+        <Badge key={t} variant="secondary" className="rounded-full">
+          {t}
+        </Badge>
+      ))}
+      {node.meta ? (
+        <Badge variant="outline" className="rounded-full">
+          {node.meta}
+        </Badge>
+      ) : null}
+    </div>
+  );
+}
+
+function TreeCard({
+  node,
+  depth,
+  hasKids,
+  isOpen,
+  toggle,
+  onSelect,
+  selectedId,
+}: {
+  node: OrgNode;
+  depth: number;
+  hasKids: boolean;
+  isOpen: boolean;
+  toggle: (id: string) => void;
+  onSelect: (n: OrgNode) => void;
+  selectedId?: string;
+}) {
+  const Icon = depth === 0 ? Building2 : depth === 1 ? Crown : Users;
+  return (
+    <div
+      className={`flex max-w-full items-start gap-3 rounded-2xl border bg-background/90 px-4 py-3 shadow-sm transition hover:bg-muted/60 ${
+        selectedId === node.id ? "ring-2 ring-primary/30" : ""
+      }`}
+    >
+      <button
+        className={`mt-0.5 flex h-8 w-8 items-center justify-center rounded-xl border bg-background ${
+          hasKids ? "opacity-100" : "opacity-30"
+        }`}
+        onClick={() => hasKids && toggle(node.id)}
+        aria-label={hasKids ? (isOpen ? "Collapse" : "Expand") : "No children"}
+      >
+        {hasKids ? (isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />) : null}
+      </button>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <Icon className="h-4 w-4 opacity-70" />
+          <button onClick={() => onSelect(node)} className="text-left font-semibold leading-5 hover:underline">
+            {node.name}
+          </button>
+          {node.title ? <span className="text-xs text-muted-foreground">• {node.title}</span> : null}
+        </div>
+        <div className="mt-2">
+          <NodeBadges node={node} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TreeNode({
+  node,
+  depth,
+  openIds,
+  toggle,
+  onSelect,
+  selectedId,
+}: {
+  node: OrgNode;
+  depth: number;
+  openIds: Set<string>;
+  toggle: (id: string) => void;
+  onSelect: (n: OrgNode) => void;
+  selectedId?: string;
+}) {
+  const hasKids = (node.children?.length ?? 0) > 0;
+  const isOpen = openIds.has(node.id);
+
+  return (
+    <div className="flex w-full flex-col items-center">
+      <div className="w-full max-w-[560px]">
+        <TreeCard
+          node={node}
+          depth={depth}
+          hasKids={hasKids}
+          isOpen={isOpen}
+          toggle={toggle}
+          onSelect={onSelect}
+          selectedId={selectedId}
+        />
+      </div>
+
+      <AnimatePresence initial={false}>
+        {hasKids && isOpen ? (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="w-full"
+          >
+            <div className="flex flex-col items-center">
+              <div className="h-6 w-px bg-border" />
+
+              <div className="w-full overflow-x-auto pb-4">
+                <div className="mx-auto w-fit px-3">
+                  <div className="relative">
+                    <div className="absolute left-0 right-0 top-0 h-px bg-border" />
+                    <div className="pt-6" />
+                    <div className="flex flex-nowrap justify-center gap-6">
+                      {node.children!.map((c) => (
+                        <div key={c.id} className="relative flex flex-col items-center">
+                          <div className="absolute -top-6 h-6 w-px bg-border" />
+                          <TreeNode
+                            node={c}
+                            depth={depth + 1}
+                            openIds={openIds}
+                            toggle={toggle}
+                            onSelect={onSelect}
+                            selectedId={selectedId}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function DetailPanel({ node }: { node?: OrgNode }) {
+  if (!node) {
+    return (
+      <Card className="rounded-2xl shadow-sm">
+        <CardHeader>
+          <CardTitle className="text-base">Details</CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm text-muted-foreground">
+          Select a person or node from the org tree to see details.
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="rounded-2xl shadow-sm">
+      <CardHeader>
+        <CardTitle className="text-base">{node.name}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {node.title ? (
+          <div>
+            <div className="text-xs text-muted-foreground">Title</div>
+            <div className="font-medium">{node.title}</div>
+          </div>
+        ) : null}
+
+        {node.meta ? (
+          <div>
+            <div className="text-xs text-muted-foreground">Meta</div>
+            <div className="font-medium">{node.meta}</div>
+          </div>
+        ) : null}
+
+        <div className="flex flex-wrap gap-2">
+          {node.vacant ? (
+            <Badge variant="destructive" className="rounded-full">
+              Vacant / To Be Filled
+            </Badge>
+          ) : null}
+          {(node.tags ?? []).map((t) => (
+            <Badge key={t} variant="secondary" className="rounded-full">
+              {t}
+            </Badge>
+          ))}
+        </div>
+
+        <div>
+          <div className="text-xs text-muted-foreground">Direct Reports</div>
+          <div className="mt-1 text-sm">
+            {(node.children?.length ?? 0) === 0 ? (
+              <span className="text-muted-foreground">None listed</span>
+            ) : (
+              <ul className="list-inside list-disc space-y-1">
+                {node.children!.map((c) => (
+                  <li key={c.id}>
+                    <span className="font-medium">{c.name}</span>
+                    {c.title ? <span className="text-muted-foreground"> — {c.title}</span> : null}
+                    {c.vacant ? <span className="text-red-600"> (Vacant)</span> : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function StatsBar({ root }: { root: OrgNode }) {
+  const total = countNodes(root);
+  const vac = countVacancies(root);
+  return (
+    <div className="flex flex-wrap gap-3">
+      <Badge variant="outline" className="rounded-full px-3 py-1">
+        Total nodes: <span className="ml-1 font-semibold">{total}</span>
+      </Badge>
+      <Badge variant={vac ? "destructive" : "secondary"} className="rounded-full px-3 py-1">
+        Vacancies: <span className="ml-1 font-semibold">{vac}</span>
+      </Badge>
+    </div>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Main app
+// -----------------------------------------------------------------------------
+
+export default function TaleemabadOrgWebExperience() {
+  const [mode, setMode] = useState<"board" | "full">("board");
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [onlyVacancies, setOnlyVacancies] = useState(false);
+  const [selected, setSelected] = useState<OrgNode | undefined>(undefined);
+  const [openIds, setOpenIds] = useState<Set<string>>(() => new Set(["board", "ceo"]));
+  const [copied, setCopied] = useState(false);
+
+  const q = query.trim().toLowerCase();
+
+  const baseRoot = useMemo(() => (mode === "board" ? toBoardView(ORG) : ORG), [mode]);
+
+  // Full view: expand everything by default. Board view: keep it clean.
+  React.useEffect(() => {
+    if (mode === "full") {
+      setOpenIds(new Set(flatten(ORG).map((r) => r.node.id)));
+    } else {
+      setOpenIds(new Set(["board", "ceo"]));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
+  const filteredRoot = useMemo(() => {
+    const pruned = prune(baseRoot, q, onlyVacancies);
+    return pruned ?? { id: "empty", name: "No results", children: [] };
+  }, [baseRoot, q, onlyVacancies]);
+
+  const toggle = (id: string) => {
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const expandAll = () => {
+    const all = flatten(filteredRoot).map((r) => r.node.id);
+    setOpenIds(new Set(all));
+  };
+
+  const collapseAll = () => {
+    setOpenIds(new Set([filteredRoot.id]));
+  };
+
+  const clearFilters = () => {
+    setQuery("");
+    setOnlyVacancies(false);
+  };
+
+  const exportJson = () => {
+    const blob = new Blob([JSON.stringify(ORG, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "taleemabad-org.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const copyShareLink = async () => {
+    const payload = {
+      mode,
+      q: query.trim(),
+      onlyVacancies,
+      selectedId: selected?.id ?? null,
+    };
+    const link = `${location.origin}${location.pathname}#${encodeURIComponent(JSON.stringify(payload))}`;
+    const ok = await copyToClipboard(link);
+    setCopied(ok);
+    setTimeout(() => setCopied(false), 1200);
+  };
+
+  // Open details panel automatically when a node is selected
+  React.useEffect(() => {
+    if (selected) setPanelOpen(true);
+  }, [selected]);
+
+  // Restore from hash (lightweight sharing)
+  React.useEffect(() => {
+    try {
+      if (!location.hash) return;
+      const decoded = decodeURIComponent(location.hash.slice(1));
+      const state = JSON.parse(decoded);
+      if (state.mode === "board" || state.mode === "full") setMode(state.mode);
+      if (typeof state.q === "string") setQuery(state.q);
+      if (typeof state.onlyVacancies === "boolean") setOnlyVacancies(state.onlyVacancies);
+      if (typeof state.selectedId === "string") {
+        const found = flatten(ORG).find((r) => r.node.id === state.selectedId)?.node;
+        if (found) setSelected(found);
+      }
+    } catch {
+      // ignore
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Lightweight in-file "tests" (sanity checks) — helps catch broken org data.
+  React.useEffect(() => {
+    const total = countNodes(ORG);
+    const vacancies = countVacancies(ORG);
+    // Test 1: Org should not be empty
+    console.assert(total > 10, "Org appears too small; check ORG tree.");
+    // Test 2: We expect at least these known vacancies
+    console.assert(vacancies >= 3, "Expected vacancies missing; check vacant flags.");
+  }, []);
+
+  return (
+    <div className="min-h-screen w-full bg-background">
+      <div className="mx-auto w-full max-w-none p-4 md:p-6">
+        <div className="flex flex-col gap-4">
+          {/* Header */}
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="space-y-1">
+              <div className="text-2xl font-semibold tracking-tight">Taleemabad Org Explorer</div>
+              <div className="text-sm text-muted-foreground">
+                Interactive org experience: search, collapse/expand, vacancy filter, and board/full views.
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant={mode === "board" ? "default" : "secondary"}
+                className="rounded-2xl"
+                onClick={() => setMode("board")}
+              >
+                Board view
+              </Button>
+              <Button
+                variant={mode === "full" ? "default" : "secondary"}
+                className="rounded-2xl"
+                onClick={() => setMode("full")}
+              >
+                Full view
+              </Button>
+              <Button variant="outline" className="rounded-2xl" onClick={copyShareLink}>
+                <Copy className="mr-2 h-4 w-4" />
+                {copied ? "Copied" : "Share"}
+              </Button>
+              <Button variant="outline" className="rounded-2xl" onClick={exportJson}>
+                <Download className="mr-2 h-4 w-4" />
+                Export JSON
+              </Button>
+            </div>
+          </div>
+
+          {/* Controls */}
+          <Card className="rounded-2xl shadow-sm">
+            <CardContent className="p-4 md:p-5">
+              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <div className="flex flex-1 items-center gap-2">
+                  <div className="relative w-full max-w-xl">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder="Search name, title, region, function…"
+                      className="h-10 rounded-2xl pl-10"
+                    />
+                  </div>
+                  {(query || onlyVacancies) && (
+                    <Button variant="ghost" className="rounded-2xl" onClick={clearFilters}>
+                      <X className="mr-2 h-4 w-4" /> Clear
+                    </Button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant={onlyVacancies ? "default" : "outline"}
+                    className="rounded-2xl"
+                    onClick={() => setOnlyVacancies((v) => !v)}
+                  >
+                    <Filter className="mr-2 h-4 w-4" />
+                    Vacancies
+                  </Button>
+                  <Button variant="outline" className="rounded-2xl" onClick={expandAll}>
+                    Expand all
+                  </Button>
+                  <Button variant="outline" className="rounded-2xl" onClick={collapseAll}>
+                    Collapse all
+                  </Button>
+                </div>
+              </div>
+
+              <div className="mt-3">
+                <StatsBar root={filteredRoot} />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Org tree (full width) */}
+          <Card className="rounded-2xl shadow-sm overflow-hidden">
+            <CardHeader className="pb-2">
+              <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                <CardTitle className="text-base">Org tree</CardTitle>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <Badge variant="outline" className="rounded-full">
+                    Click a node to view details
+                  </Badge>
+                  <Badge variant="outline" className="rounded-full">
+                    Scroll horizontally for wide levels
+                  </Badge>
+                  <Badge variant="outline" className="rounded-full">
+                    Full view expands all teams
+                  </Badge>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-1 overflow-x-auto">
+              <div className="relative p-2 md:p-4">
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-[0.035]"
+                  style={{
+                    backgroundImage:
+                      "radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)",
+                    backgroundSize: "18px 18px",
+                  }}
+                />
+                <div className="relative">
+                  {filteredRoot.id === "empty" ? (
+                    <div className="p-6 text-sm text-muted-foreground">No matching results.</div>
+                  ) : (
+                    <TreeNode
+                      node={filteredRoot}
+                      depth={0}
+                      openIds={openIds}
+                      toggle={toggle}
+                      onSelect={setSelected}
+                      selectedId={selected?.id}
+                    />
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Floating / docked details panel (doesn't steal width from the org) */}
+          <AnimatePresence>
+            {panelOpen ? (
+              <motion.div
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 16 }}
+                transition={{ duration: 0.18 }}
+                className="fixed right-4 top-24 z-50 hidden w-[380px] max-w-[92vw] md:block"
+              >
+                <Card className="rounded-2xl shadow-lg border bg-background/95 backdrop-blur">
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-base">Details</CardTitle>
+                      <Button variant="ghost" className="rounded-2xl" onClick={() => setPanelOpen(false)}>
+                        <X className="mr-2 h-4 w-4" /> Close
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="max-h-[70vh] overflow-auto space-y-3">
+                    <DetailPanel node={selected} />
+                    <Card className="rounded-2xl shadow-sm">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-base">Quick guide</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-2 text-sm text-muted-foreground">
+                        <div>
+                          Use <span className="font-medium text-foreground">Board view</span> for a clean leadership
+                          picture.
+                        </div>
+                        <div>
+                          Switch to <span className="font-medium text-foreground">Full view</span> to see complete teams.
+                        </div>
+                        <div>
+                          Turn on <span className="font-medium text-foreground">Vacancies</span> to spotlight hiring needs.
+                        </div>
+                        <div className="text-xs">Tip: Click any box for details.</div>
+                      </CardContent>
+                    </Card>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
+
+          {/* Mobile details as a bottom sheet */}
+          <AnimatePresence>
+            {panelOpen ? (
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 16 }}
+                transition={{ duration: 0.18 }}
+                className="fixed inset-x-0 bottom-0 z-50 md:hidden"
+              >
+                <Card className="rounded-t-2xl shadow-lg border bg-background/95 backdrop-blur">
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-base">Details</CardTitle>
+                      <Button variant="ghost" className="rounded-2xl" onClick={() => setPanelOpen(false)}>
+                        <X className="mr-2 h-4 w-4" /> Close
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="max-h-[55vh] overflow-auto space-y-3">
+                    <DetailPanel node={selected} />
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
+
+          {/* Open-details button */}
+          {!panelOpen ? (
+            <div className="fixed bottom-4 right-4 z-50">
+              <Button className="rounded-2xl shadow-lg" onClick={() => setPanelOpen(true)}>
+                <Users className="mr-2 h-4 w-4" /> Details
+              </Button>
+            </div>
+          ) : null}
+
+          <div className="pb-6 text-xs text-muted-foreground">
+            Tip: You can share a specific view using the <span className="font-medium text-foreground">Share</span> button.
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
